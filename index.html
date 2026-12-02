@@ -49,6 +49,19 @@
   tr.par td { color: var(--mid); font-size: 12px; }
   td.tot { font-weight: 800; background: #F7F4EA; min-width: 44px; }
   td.topar { font-weight: 800; min-width: 44px; padding-right: 12px; }
+  /* Where everyone stands stays on screen: TOT and +/- are pinned to the
+     right edge while the holes slide underneath (2 Dec 2026 — DVH: "it's
+     not showing the status unless you scroll along to the end"). */
+  .pinr { position: sticky; z-index: 1; }
+  th.pinr { background: var(--green); }
+  td.pinr { background: #fff; }
+  td.pinr.tot { background: #F7F4EA; }
+  .pinr.r0 { right: 0; }
+  .pinr.r1 { right: 56px; box-shadow: -6px 0 6px -6px rgba(0,0,0,.25); }
+  .pinr.solo { right: 0; box-shadow: -6px 0 6px -6px rgba(0,0,0,.25); }
+  th.pinr.r0, td.pinr.r0 { min-width: 56px; }
+  .plist .sc small { display: block; font-size: 11px; font-weight: 600; color: var(--mid); letter-spacing: .04em; }
+  .plist .tp { font-weight: 900; text-align: right; min-width: 34px; }
   .s { display: inline-block; min-width: 24px; height: 24px; line-height: 24px; font-weight: 700; }
   .birdie { border: 1.6px solid var(--under); border-radius: 50%; color: var(--under); }
   .eagle { border: 1.6px solid var(--gold); border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.6px var(--gold); }
@@ -58,8 +71,9 @@
   .under { color: var(--under); } .over { color: var(--brick); }
   .game .ghead { padding: 0 14px; font-size: 20px; font-weight: 900; }
   .game .gnote { padding: 2px 14px 10px; font-size: 12px; color: var(--mid); }
-  .plist { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 14px; padding: 0 14px 12px;
+  .plist { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px 12px; padding: 0 14px 12px;
     font-variant-numeric: tabular-nums; align-items: baseline; }
+  .plist.totals { grid-template-columns: 1fr auto auto; }
   .plist .n { font-weight: 700; font-size: 15px; }
   .plist .ph { font-size: 12px; color: var(--mid); text-align: right; letter-spacing: .04em; }
   .plist .ph b { color: var(--ink); font-size: 15px; }
@@ -73,8 +87,11 @@
   .msg b { display: block; color: var(--ink); font-size: 18px; margin-bottom: 6px; }
   .tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; padding: 10px 16px;
     background: var(--bone); border-bottom: 1px solid var(--hair); justify-content: center; }
-  .tabs button { flex: 1; max-width: 160px; text-align: center; color: var(--green); font: inherit;
-    font-weight: 800; font-size: 13px; letter-spacing: .08em; padding: 9px 0; border-radius: 999px;
+  /* Pills size to their word (LEADERBOARD gets the room it needs) with
+     real side padding, so no label ever touches the edge (2 Dec 2026). */
+  .tabs button { flex: 1 1 auto; max-width: 180px; text-align: center; color: var(--green); font: inherit;
+    font-weight: 800; font-size: 12px; letter-spacing: .06em; padding: 9px 14px; border-radius: 999px;
+    white-space: nowrap;
     background: var(--cream); border: 1px solid var(--hair); cursor: pointer; -webkit-appearance: none; }
   .tabs button.on { background: var(--green); color: var(--gold2); border-color: var(--green); }
   .pane[hidden] { display: none; }
@@ -210,8 +227,8 @@ function render(g) {
   const firstPane = mainCard + progressCard(steps);
 
   // SCORECARD
-  const head = `<tr><th class="name">HOLE</th>${g.holes.map(h => `<th>${h.n}</th>`).join("")}<th>TOT</th><th>+/&minus;</th></tr>`;
-  const par = `<tr class="par"><td class="name">Par</td>${g.holes.map(h => `<td>${h.par ?? ""}</td>`).join("")}<td class="tot"></td><td></td></tr>`;
+  const head = `<tr><th class="name">HOLE</th>${g.holes.map(h => `<th>${h.n}</th>`).join("")}<th class="pinr r1">TOT</th><th class="pinr r0">+/&minus;</th></tr>`;
+  const par = `<tr class="par"><td class="name">Par</td>${g.holes.map(h => `<td>${h.par ?? ""}</td>`).join("")}<td class="tot pinr r1"></td><td class="pinr r0"></td></tr>`;
   const canChallenge = !!g.challenge;
   const rows = g.rows.map((r, ri) => {
     const tap = canChallenge && !isTeamRow(r);
@@ -223,7 +240,7 @@ function render(g) {
     }).join("");
     const tp = r.toPar || "";
     const tpc = tp.startsWith("-") ? "under" : (tp.startsWith("+") ? "over" : "");
-    return `<tr><td class="name">${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</td>${cells}<td class="tot">${esc(r.total)}</td><td class="topar ${tpc}">${esc(tp)}</td></tr>`;
+    return `<tr><td class="name">${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</td>${cells}<td class="tot pinr r1">${esc(r.total)}</td><td class="topar pinr r0 ${tpc}">${esc(tp)}</td></tr>`;
   }).join("");
   const cardPane = `<section class="card"><h2>SCORECARD &middot; IN THE ORDER PLAYED</h2>
       <div class="scroll"><table><thead>${head}</thead><tbody>${par}${rows}</tbody></table></div>
@@ -290,20 +307,51 @@ function progressCard(steps) {
   return `<section class="card" id="match"><h2>MATCH &middot; HOLE BY HOLE</h2><div class="prog">${rows}</div></section>`;
 }
 
+// Where a player is up to in a game, from their card: holes played and,
+// for a net game, net against par over those holes (their gross less the
+// shots this game gives them, less par). Pickups count as played.
+function standing(name, shots, holes, isNet) {
+  const r = ((G && G.rows) || []).find(x => x.name === name);
+  if (!r) return { thru: 0, toPar: null };
+  let thru = 0, d = 0, any = false;
+  holes.forEach((h, i) => {
+    const sc = r.scores[i], pu = r.pickups && r.pickups[i];
+    if (sc == null && !pu) return;
+    thru += 1;
+    if (sc != null && h.par != null) { d += sc - (isNet ? (shots[i] || 0) : 0) - h.par; any = true; }
+  });
+  return { thru, toPar: any ? d : null };
+}
+function fmtToPar(d) { return d == null ? "" : d === 0 ? "E" : (d > 0 ? "+" + d : "−" + (-d)); }
+
 function gameCard(g, holes, opt = {}) {
   const players = g.players || [];
-  const plist = players.map(p => `<span class="n">${esc(p.name)}</span>` +
-    `<span class="ph">PLAYS <b>${p.plays}</b></span><span class="sc">${esc(p.score || (opt.gross && opt.gross[p.name]) || "")}</span>`).join("");
+  // Each player's line says where they're up to — score, to par and
+  // holes played — so nobody has to slide the table to the end (2 Dec
+  // 2026). To par only for stroke games, where it's the real status.
+  const stroke = /STROKE PLAY/.test(g.name || "");
+  const isNet = /^NET /.test(g.name || "");
+  const plist = players.map(p => {
+    const st = standing(p.name, p.shots || [], holes, isNet);
+    const tp = stroke ? fmtToPar(st.toPar) : "";
+    const tpc = tp.startsWith("−") ? "under" : (tp.startsWith("+") ? "over" : "");
+    const sc = p.score || (opt.gross && opt.gross[p.name]) || "";
+    const thru = st.thru > 0 && st.thru < holes.length ? `thru ${st.thru}` : (st.thru === holes.length ? "finished" : "");
+    return `<span class="n">${esc(p.name)}</span>` +
+      `<span class="ph">PLAYS <b>${p.plays}</b></span>` +
+      `<span class="sc">${esc(sc)}${thru && sc ? `<small>${thru}</small>` : ""}</span>` +
+      `<span class="tp ${tpc}">${esc(tp)}</span>`;
+  }).join("");
   const anyShots = players.some(p => (p.shots || []).some(x => x > 0));
   let grid = "";
   if (anyShots) {
     const dots = n => n <= 0 ? "" : (n === 1 ? "\u25CF" : n === 2 ? "\u25CF\u25CF" : n + "\u25CF");
-    const head = `<tr><th class="name">HOLE</th>${holes.map(h => `<th>${h.n}</th>`).join("")}<th>TOT</th></tr>`;
-    const si = `<tr class="si"><td class="name">Stroke index</td>${holes.map(h => `<td>${h.si ?? ""}</td>`).join("")}<td class="tot"></td></tr>`;
+    const head = `<tr><th class="name">HOLE</th>${holes.map(h => `<th>${h.n}</th>`).join("")}<th class="pinr solo">TOT</th></tr>`;
+    const si = `<tr class="si"><td class="name">Stroke index</td>${holes.map(h => `<td>${h.si ?? ""}</td>`).join("")}<td class="tot pinr solo"></td></tr>`;
     const rows = players.map(p => {
       const sh = p.shots || [];
       const tot = sh.reduce((a, b) => a + (b || 0), 0);
-      return `<tr><td class="name">${esc(p.name)}</td>${holes.map((h, i) => `<td>${dots(sh[i] || 0)}</td>`).join("")}<td class="tot">${tot}</td></tr>`;
+      return `<tr><td class="name">${esc(p.name)}</td>${holes.map((h, i) => `<td>${dots(sh[i] || 0)}</td>`).join("")}<td class="tot pinr solo">${tot}</td></tr>`;
     }).join("");
     grid = `<div class="sublabel">SHOTS RECEIVED &middot; IN THE ORDER PLAYED</div>
       <div class="scroll shots"><table><thead>${head}</thead><tbody>${si}${rows}</tbody></table></div>`;
