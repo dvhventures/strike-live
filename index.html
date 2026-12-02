@@ -135,6 +135,22 @@
     font-size: 14px; padding: 14px 0; border-radius: 14px; }
   .chbtn.wa { background: var(--green); color: var(--gold2); }
   .chbtn.tx { background: var(--cream); color: var(--green); border: 1px solid var(--hair); }
+  /* MONEY (2 Dec 2026) — shows the money the app works out from the
+     stakes set in the app; the page never computes or sets it. */
+  .mtot { display: grid; grid-template-columns: 1fr auto; gap: 0; padding: 0 14px 8px; font-variant-numeric: tabular-nums; }
+  .mtot span, .mtot b { padding: 9px 0; border-top: 1px solid #EFEADB; font-size: 17px; }
+  .mtot span { font-weight: 700; } .mtot b { text-align: right; font-weight: 900; }
+  .mtot :nth-child(1), .mtot :nth-child(2) { border-top: 0; }
+  .mbet { padding: 9px 14px; border-top: 1px solid #EFEADB; }
+  .mbet .t { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 700; }
+  .mbet .t b { font-weight: 900; white-space: nowrap; }
+  .mbet .o { font-size: 13px; color: var(--mid); margin-top: 2px; }
+  .mbet .o.pay { color: var(--ink); font-weight: 700; }
+  .stknote { font-size: 12px; color: var(--mid); padding: 0 14px 14px; }
+  details.shotsd summary { list-style: none; cursor: pointer; font-family: Georgia, serif; letter-spacing: .2em; font-size: 10px;
+    color: var(--green); padding: 8px 14px 12px; font-weight: bold; }
+  details.shotsd summary::-webkit-details-marker { display: none; }
+  details.shotsd[open] summary { padding-bottom: 6px; }
   footer { text-align: center; font-family: Georgia, serif; letter-spacing: .3em; font-size: 11px; color: var(--mid); padding-bottom: 30px; }
 </style>
 </head>
@@ -259,16 +275,19 @@ function render(g) {
         ? `Think a score is wrong? Tap it, or <a href="#" data-goto-challenge>challenge a score</a>.`
         : `Think a score is wrong? Tell the scorer on the course &mdash; they'll check it and fix the card.`}</div></section>`;
 
-  // GAMES — side games only
-  const gamesPane = sides.map(x => gameCard(x, g.holes, { headline: true })).join("");
+  // GAMES = the main game, then every side game under its own band —
+  // one tab (2 Dec 2026: MATCHES and GAMES looked like the same page).
+  const gamesPane = firstPane + sides.map(x => gameCard(x, g.holes, { headline: true })).join("");
+  const label = !sides.length && isMatch ? "MATCH" : (!sides.length && !rr && !main ? "LEADERBOARD" : "GAMES");
 
   const tabs = [];
-  if (firstPane) tabs.push(["match", isMatch ? "MATCH" : (rr ? "MATCHES" : "LEADERBOARD")]);
+  if (gamesPane) tabs.push(["games", label]);
   tabs.push(["scorecard", "SCORECARD"]);
-  if (gamesPane) tabs.push(["games", "GAMES"]);
+  if (g.money) tabs.push(["money", "MONEY"]);
   const ids = tabs.map(t => t[0]);
   if (!ids.includes(pane)) {
-    const fromHash = location.hash.replace("#", "");
+    let fromHash = location.hash.replace("#", "");
+    if (fromHash === "match") fromHash = "games";      // old links
     pane = ids.includes(fromHash) ? fromHash : ids[0];
   }
 
@@ -277,9 +296,9 @@ function render(g) {
     : "";
   $("tabs").style.display = tabs.length > 1 ? "" : "none";
   $("main").innerHTML =
-    (firstPane ? `<div class="pane" id="p-match"${pane === "match" ? "" : " hidden"}>${firstPane}</div>` : "") +
+    (gamesPane ? `<div class="pane" id="p-games"${pane === "games" ? "" : " hidden"}>${gamesPane}</div>` : "") +
     `<div class="pane" id="p-scorecard"${pane === "scorecard" ? "" : " hidden"}>${cardPane}</div>` +
-    (gamesPane ? `<div class="pane" id="p-games"${pane === "games" ? "" : " hidden"}>${gamesPane}</div>` : "");
+    (g.money ? `<div class="pane" id="p-money"${pane === "money" ? "" : " hidden"}>${moneyPane(g.money)}</div>` : "");
   G = g;
   renderChallenge(g);
   showChallengeForPane();
@@ -317,6 +336,31 @@ function progressCard(steps) {
   }).join("");
   return `<section class="card" id="match"><h2>MATCH &middot; HOLE BY HOLE</h2><div class="prog">${rows}</div></section>`;
 }
+
+// ---- money (2 Dec 2026) ----------------------------------------------------
+// Worked out in the app from the stakes set there (Match Settings →
+// STAKES) and sent with every update; the page only lays it out.
+const openShots = new Set();
+
+function moneyPane(m) {
+  const tot = (m.totals || []).map(t =>
+    `<span>${esc(t.name)}</span><b class="${t.amount > 0 ? "under" : t.amount < 0 ? "over" : ""}">${esc(t.text)}</b>`).join("");
+  const bets = (m.bets || []).map(b =>
+    `<div class="mbet"><div class="t"><span>${esc(b.title)}</span><b>${esc(b.status)}</b></div><div class="o">${esc(b.outcome)}</div></div>`).join("");
+  return `<section class="card game"><h2 class="band">${m.final ? "MONEY &middot; FINAL" : "MONEY &middot; IF IT FINISHED NOW"}</h2>
+      <div class="ghead">${esc(m.headline)}</div><div class="mtot">${tot}</div></section>
+    <section class="card game"><h2 class="band">HOW IT ADDS UP</h2>${bets}
+      <div class="stknote" style="padding-top:10px">${esc(m.rules)} Stakes are set by the host in the Strike app.</div></section>`;
+}
+
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("shotsd")) return;
+  const k = d.dataset.k ? d.querySelector("summary") : null;
+  const name = G && (G.games || []).map(x => x.name).find(n => esc(n) === d.dataset.k);
+  if (name) { d.open ? openShots.add(name) : openShots.delete(name); }
+  if (k) k.innerHTML = (d.open ? "HIDE" : "SHOW") + " SHOTS RECEIVED &rsaquo;";
+}, true);
 
 // ALL PLAY ALL: the app sends one status per match ("DVH 1 UP", "AS")
 // in pairing order — 1v2, 1v3, 2v3 (v4…) over the players as listed —
@@ -388,8 +432,12 @@ function gameCard(g, holes, opt = {}) {
       const tot = sh.reduce((a, b) => a + (b || 0), 0);
       return `<tr><td class="name">${esc(p.name)}</td>${holes.map((h, i) => `<td>${dots(sh[i] || 0)}</td>`).join("")}<td class="tot pinr solo">${tot}</td></tr>`;
     }).join("");
-    grid = `<div class="sublabel">SHOTS RECEIVED &middot; IN THE ORDER PLAYED</div>
-      <div class="scroll shots"><table><thead>${head}</thead><tbody>${si}${rows}</tbody></table></div>`;
+    // Folded away by default — nobody needs it after the first tee;
+    // stays open across the 15 s refresh once opened.
+    const k = esc(g.name);
+    grid = `<details class="shotsd" data-k="${k}"${openShots.has(g.name) ? " open" : ""}>
+      <summary>${openShots.has(g.name) ? "HIDE" : "SHOW"} SHOTS RECEIVED &rsaquo;</summary>
+      <div class="scroll shots"><table><thead>${head}</thead><tbody>${si}${rows}</tbody></table></div></details>`;
   }
   // The main game's headline is the score already in the header, so it
   // isn't repeated; its holes-won lines and (non-match) totals go here.
