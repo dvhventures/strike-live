@@ -198,6 +198,24 @@ const CONTAINER = "iCloud.DVH-Ventures.Strikeapp71.v2";
 const REFRESH_MS = 15000;
 // --------------------------------------------------------------------------
 
+// Page version (2 Dec 2026): an open page checks every 2 minutes for a
+// newer copy and swaps itself in, so a change mid-round reaches people
+// already watching instead of waiting out the 10-minute cache. Bump on
+// every publish.
+const PAGE_V = "2026-12-02c";
+async function checkPageVersion() {
+  try {
+    const res = await fetch(location.pathname + "?pv=" + Date.now(), { cache: "no-store" });
+    const m = /const PAGE_V = "([^"]+)"/.exec(await res.text());
+    if (!m || m[1] === PAGE_V) return;
+    const u = new URL(location.href);
+    if (u.searchParams.get("pv") === m[1]) return;     // already tried this one
+    u.searchParams.set("pv", m[1]);                     // new URL = fresh copy
+    location.replace(u.toString());
+  } catch (e) {}
+}
+setInterval(checkPageVersion, 120000);
+
 const qs = new URLSearchParams(location.search);
 const code = (qs.get("g") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
 const env = qs.get("e") === "p" ? "production" : "development";
