@@ -70,7 +70,13 @@
   .pu { color: var(--brick); font-size: 11px; font-weight: 800; }
   /* A pickup scores the player's net double bogey — black square,
      white number, as on the app's cards (2 Dec 2026). */
-  .s.ndb { background: #111; color: #fff; border-radius: 2px; }
+  .s.ndb { color: #fff; border-radius: 2px;
+    /* faint grey X behind the number so a pickup reads as a pickup
+       at a glance (DVH 2 Dec) */
+    background:
+      linear-gradient(to top right, transparent calc(50% - 0.8px), rgba(190,190,190,.45) 50%, transparent calc(50% + 0.8px)),
+      linear-gradient(to bottom right, transparent calc(50% - 0.8px), rgba(190,190,190,.45) 50%, transparent calc(50% + 0.8px)),
+      #111; }
   .gmoney { margin: 2px 14px 12px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px; background: #FBF8EE; }
   .gmoney .k { font-family: Georgia, serif; letter-spacing: .2em; font-size: 10px; color: var(--gold); font-weight: 700; }
   .gmoney .k b { color: var(--ink); letter-spacing: .04em; font-family: inherit; font-size: 12px; margin-left: 6px; }
