@@ -320,9 +320,9 @@ function progressCard(steps) {
 
 // ALL PLAY ALL: the app sends one status per match ("DVH 1 UP", "AS")
 // in pairing order — 1v2, 1v3, 2v3 (v4…) over the players as listed —
-// then a provisional "Match points" line. Name each match, spell out
-// all square, and drop the points until the round is over (mid-round
-// every live match counts ½, so 1 · 1 · 1 meant nothing — DVH 2 Dec).
+// then a "Match points" line. Name each match, spell out all square,
+// and never show the points (mid-round every live match counted ½, so
+// 1 · 1 · 1 meant nothing; the match lines already say who's up).
 function roundRobinRows(main, g) {
   if (!/ALL-PLAY-ALL|ROUND ROBIN/.test(main.name || "")) return "";
   const names = (main.players || []).map(p => p.name);
@@ -334,10 +334,9 @@ function roundRobinRows(main, g) {
   const nice = s => s === "AS" ? "All square" : s;
   const rows = pairs.map(([a, b], k) =>
     `<span>${esc(a)}<i>v</i>${esc(b)}</span><b>${esc(nice(status[k]))}</b>`).join("");
-  const pts = lines.find(l => /^Match points/.test(l));
-  const note = g.finished && pts
-    ? `<div class="mnote">${esc(pts.replace("Match points:", "Points:"))} &mdash; 1 for each match won, &frac12; for a halved match</div>`
-    : `<div class="mnote">Each player plays the other two at match play &mdash; three matches, one card.</div>`;
+  // No points, ever — who's up and down in each match says it all
+  // (DVH 2 Dec: "you don't need to show points").
+  const note = `<div class="mnote">Each player plays the other two at match play &mdash; three matches, one card.</div>`;
   return `<div class="mlist">${rows}</div>${note}`;
 }
 
